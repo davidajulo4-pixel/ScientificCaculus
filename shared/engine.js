@@ -134,6 +134,10 @@ const FUNCTIONS = {
   fact: (x) => factorial(x),
 };
 
+function isKnownName(name) {
+  return name in CONSTANTS || name in FUNCTIONS || name === 'ans';
+}
+
 /**
  * Turn user input into tokens. Accepts calculator glyphs as a convenience.
  * @param {string} input
@@ -162,9 +166,13 @@ function tokenize(input) {
     }
 
     if (/[a-zA-Z]/.test(ch)) {
-      const match = /^[a-zA-Z]+/.exec(source.slice(i));
-      tokens.push({ type: 'ident', name: match[0].toLowerCase(), raw: match[0] });
-      i += match[0].length;
+      const letters = /^[a-zA-Z]+/.exec(source.slice(i))[0];
+      const digits = /^[0-9]+/.exec(source.slice(letters.length + i));
+      // Names such as log2 / log10 keep their digits, but "sin30" stays sin(30).
+      const candidate = digits ? `${letters}${digits[0]}`.toLowerCase() : '';
+      const name = candidate && isKnownName(candidate) ? candidate : letters.toLowerCase();
+      tokens.push({ type: 'ident', name, raw: name });
+      i += name.length;
       continue;
     }
 
